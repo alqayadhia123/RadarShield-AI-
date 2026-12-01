@@ -45,22 +45,26 @@ jobs:
           RADARSHIELD_MQTT_PORT: "8883"
         run: |
           TLS_DIR="$RUNNER_TEMP/radarshield-mqtt-tls"
-          BROKER_DIR="/etc/mosquitto/radarshield-ci"
-          sudo install -d -o mosquitto -g mosquitto -m 750 "$BROKER_DIR"
-          sudo install -o mosquitto -g mosquitto -m 640 "$TLS_DIR/ca.crt" "$BROKER_DIR/ca.crt"
-          sudo install -o mosquitto -g mosquitto -m 640 "$TLS_DIR/server.crt" "$BROKER_DIR/server.crt"
-          sudo install -o mosquitto -g mosquitto -m 640 "$TLS_DIR/server.key" "$BROKER_DIR/server.key"
+          CERT_DIR="/etc/mosquitto/certs/radarshield-ci"
+          sudo install -d -o root -g mosquitto -m 750 "$CERT_DIR"
+          sudo install -o root -g mosquitto -m 640 "$TLS_DIR/ca.crt" "$CERT_DIR/ca.crt"
+          sudo install -o root -g mosquitto -m 640 "$TLS_DIR/server.crt" "$CERT_DIR/server.crt"
+          sudo install -o root -g mosquitto -m 640 "$TLS_DIR/server.key" "$CERT_DIR/server.key"
           sudo tee /etc/mosquitto/conf.d/radarshield-ci.conf > /dev/null <<EOF
           listener 8883 127.0.0.1
-          cafile $BROKER_DIR/ca.crt
-          certfile $BROKER_DIR/server.crt
-          keyfile $BROKER_DIR/server.key
+          cafile $CERT_DIR/ca.crt
+          certfile $CERT_DIR/server.crt
+          keyfile $CERT_DIR/server.key
           allow_anonymous true
           persistence false
           EOF
           sudo chown root:root /etc/mosquitto/conf.d/radarshield-ci.conf
           sudo chmod 644 /etc/mosquitto/conf.d/radarshield-ci.conf
-          sudo systemctl restart mosquitto
+          if ! sudo systemctl restart mosquitto; then
+            sudo systemctl status mosquitto --no-pager || true
+            sudo journalctl -xeu mosquitto --no-pager -n 100 || true
+            exit 1
+          fi
           for attempt in $(seq 1 30); do
             if timeout 1 bash -c '</dev/tcp/127.0.0.1/8883' 2>/dev/null; then
               break
