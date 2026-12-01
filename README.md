@@ -47,6 +47,7 @@ python examples/run_demo.py
 python examples/run_research_benchmark.py
 python examples/run_resilience_benchmark.py
 python examples/run_composite_benchmark.py
+python examples/run_full_suite.py
 ```
 
 The benchmark examples write provenance JSON files under `artifacts/experiments/`.
