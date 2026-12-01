@@ -162,9 +162,7 @@ def _estimate_states(
         if observed[index]:
             innovation = measurements[index] - observation @ state
             innovation_covariance = observation @ covariance @ observation.T + r
-            gain = np.linalg.solve(
-                innovation_covariance, observation @ covariance
-            ).T
+            gain = np.linalg.solve(innovation_covariance, observation @ covariance).T
             state = state + gain @ innovation
             residual = identity - gain @ observation
             covariance = residual @ covariance @ residual.T + gain @ r @ gain.T
