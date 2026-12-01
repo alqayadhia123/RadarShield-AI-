@@ -178,7 +178,9 @@ class MqttTelemetrySubscriber:
     def _handle_connect(self, client, reason_code) -> None:
         """Subscribe only after a successful broker connection."""
         if reason_code.is_failure:
-            self._report_error(ConnectionError(f"MQTT broker rejected connection: {reason_code}"))
+            self._report_error(
+                ConnectionError(f"MQTT broker rejected connection: {reason_code}")
+            )
             return
         try:
             result, _message_id = client.subscribe(self.topic_filter, qos=1)
@@ -186,7 +188,9 @@ class MqttTelemetrySubscriber:
             self._report_error(exc)
             return
         if result != 0:
-            self._report_error(ConnectionError(f"MQTT telemetry subscription failed: rc={result}"))
+            self._report_error(
+                ConnectionError(f"MQTT telemetry subscription failed: rc={result}")
+            )
         else:
             self.last_error = None
 
