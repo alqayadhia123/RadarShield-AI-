@@ -34,8 +34,10 @@ def test_composite_suite_is_reproducible_and_records_provenance(tmp_path):
         "synthetic_baseline_isolation_forest",
         "sklearn_local_outlier_factor",
     }
-    assert first.anomaly_comparison["synthetic_baseline_isolation_forest"] == first.anomaly_metrics
-    assert first.anomaly_comparison["sklearn_local_outlier_factor"] == first.candidate_anomaly_metrics
+    baseline_metrics = first.anomaly_comparison["synthetic_baseline_isolation_forest"]
+    candidate_metrics = first.anomaly_comparison["sklearn_local_outlier_factor"]
+    assert baseline_metrics == first.anomaly_metrics
+    assert candidate_metrics == first.candidate_anomaly_metrics
     for model_metrics in first.anomaly_comparison.values():
         assert model_metrics["roc_auc"] is not None
         assert 0.0 <= model_metrics["f1"] <= 1.0
