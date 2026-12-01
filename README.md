@@ -6,11 +6,14 @@ RadarShield-AI is an educational research codebase. Signal-processing and algori
 
 ## Research scope
 
-- Deterministic generic tone-plus-noise signal generation and basic DSP (FFT, spectrogram).
-- Synthetic feature generation and Isolation Forest anomaly-detection baseline.
-- Abstract 2D constant-velocity Kalman filtering and synthetic measurement-dropout evaluation.
-- Optional TLS-enabled MQTT telemetry ingestion for authorized civil/industrial sensor readings.
-- Input validation, reproducible tests, and CI quality checks.
+- Deterministic generic signal generation and DSP (FFT, spectrogram).
+- Synthetic feature generation and Isolation Forest baseline.
+- Abstract 2D constant-velocity Kalman filtering and a Bernoulli/burst dropout stress matrix with position/velocity RMSE and processing-time metrics.
+- TLS-enabled, telemetry-only MQTT ingestion for authorized civil/industrial sensors.
+- Standardized detection, regression, and availability metrics.
+- JSON experiment manifests with Git revision, environment, seed, dimensions, metrics, and configuration digest.
+- Stable anomaly-model adapter contract with optional PyOD integration.
+- Reproducible tests and CI quality checks.
 
 ## Safety boundary and non-goals
 
@@ -20,24 +23,11 @@ Use only devices and data you are authorized to access, in an isolated civil/ind
 
 ## Architecture
 
-```text
-src/radarshield/
-  synthetic_data.py       # deterministic synthetic signals and feature data
-  signal_processing.py    # FFT and spectrogram utilities
-  anomaly.py              # Isolation Forest baseline
-  tracking.py              # abstract 2D Kalman filter
-  resilience.py            # synthetic measurement-dropout evaluation
-  mqtt_ingest.py           # read-only, validated MQTT telemetry adapter
-tests/
-  test_core.py
-  test_edge_cases.py
-  test_mqtt_ingest.py
-docs/
-  mqtt_sensor_ingestion.md
-  methodology.md
-  safety_scope.md
-  reproducibility.md
-```
+See [Research Platform Architecture](docs/research_platform_architecture.md).
+
+Core modules include `synthetic_data.py`, `signal_processing.py`, `anomaly.py`,
+`tracking.py`, `resilience.py`, and `mqtt_ingest.py`. Evaluation and provenance
+are implemented in `metrics.py`, `experiments.py`, and `model_adapters.py`.
 
 ## Quick start
 
@@ -52,7 +42,13 @@ pytest
 ruff check .
 ruff format --check .
 python examples/run_demo.py
+python examples/run_research_benchmark.py
+python examples/run_resilience_benchmark.py
 ```
+
+The research benchmark writes a provenance JSON file under
+`artifacts/experiments/`. It uses deterministic synthetic data and a held-out split;
+its scores are not evidence of field performance.
 
 ## ESP32 / ESP32-S3 via MQTT
 
@@ -62,20 +58,38 @@ Install the optional adapter:
 python -m pip install -e ".[mqtt]"
 ```
 
-See [MQTT Sensor Ingestion](docs/mqtt_sensor_ingestion.md) for the JSON contract, supported industrial measurements, TLS defaults, broker ACL recommendations, and a read-only subscriber example. Core installation remains independent of Paho MQTT.
+See [MQTT Sensor Ingestion](docs/mqtt_sensor_ingestion.md) for the JSON contract,
+supported measurements, TLS defaults, broker ACL recommendations, and a read-only
+subscriber example. Core installation remains independent of Paho MQTT.
 
-## Optional research integrations
+## Optional libraries
 
-- **PyOD / PyTorch**: optional anomaly-detection comparisons.
-- **Stone Soup**: optional abstract-state estimation research.
-- **Matplotlib / Plotly**: optional visualization.
+Install only the integration you need:
+
+| Extra | Libraries | Current capability |
+|---|---|---|
+| `.[pyod]` | PyOD | Implemented lazy `PyODAdapter` |
+| `.[torch]` | PyTorch | Optional dependency only; no built-in adapter yet |
+| `.[tracking]` | Stone Soup | Optional dependency only; existing tracker remains the native implementation |
+| `.[visualization]` | Matplotlib, Plotly | Optional plotting dependencies; no dashboard shipped |
+| `.[mqtt]` | Paho MQTT | Implemented telemetry-only MQTT subscriber |
+
+The PyOD adapter imports its estimator lazily and requires the `pyod` extra at runtime.
+Core CI validates the adapter contract with a lightweight test double; installing PyOD is
+not required for the base test matrix.
+
+Optional libraries are not downloaded dynamically, and no model-hub code execution is
+performed. The dependency extras are intentionally separate to avoid installing large
+ML frameworks when they are not needed. Do not treat an installed dependency as a
+completed integration: each adapter must pass its own contract tests and benchmark.
 
 ## Reproducibility
 
-Record the commit SHA, dependency versions, configuration, seed, data dimensions, metrics, and limitations for every experiment. Synthetic benchmark performance does not establish real-world system performance. MQTT parser tests use synthetic payloads; no physical device or live broker connection is claimed.
-
-See [Experimental Methodology](docs/methodology.md) and [Reproducibility Guide](docs/reproducibility.md).
+See [Experiment Tracking](docs/experiment_tracking.md), [Experimental Methodology](docs/methodology.md),
+and [Reproducibility Guide](docs/reproducibility.md). MQTT parser tests use synthetic
+payloads; no physical device or live broker connection is claimed.
 
 ## Development, security, citation, and license
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CITATION.cff](CITATION.cff), and [LICENSE](LICENSE).
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md),
+[CITATION.cff](CITATION.cff), and [LICENSE](LICENSE).
