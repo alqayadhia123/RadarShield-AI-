@@ -32,3 +32,7 @@ Use held-out synthetic data and report the metric denominator and class balance.
 ## Reproducibility limits
 
 A fixed seed improves repeatability but does not guarantee bitwise-identical results across all hardware, numerical libraries, or dependency versions. Synthetic results only describe behaviour under the selected generator assumptions; they do not establish performance on real sensors or operational systems.
+
+## Resilience benchmark
+
+Run `python examples/run_resilience_benchmark.py` to generate the Bernoulli/burst stress matrix and a run manifest. The seed and per-case child seeds make dropout masks reproducible. Numerical RMSE values should reproduce for the same dependency stack; wall-clock processing times are environment-dependent and should not be compared as deterministic values. The manifest labels the data as synthetic and records the initialization and scoring limitations.
