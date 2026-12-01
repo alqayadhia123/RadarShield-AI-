@@ -9,6 +9,7 @@ from typing import Any
 
 import numpy as np
 from sklearn.model_selection import train_test_split
+from sklearn.neighbors import LocalOutlierFactor
 
 from radarshield.anomaly import SyntheticAnomalyDetector
 from radarshield.experiments import (
@@ -17,6 +18,7 @@ from radarshield.experiments import (
     write_experiment_manifest,
 )
 from radarshield.metrics import evaluate_detection
+from radarshield.model_adapters import SklearnOutlierAdapter
 from radarshield.resilience import run_resilience_stress_matrix
 from radarshield.synthetic_data import make_feature_dataset
 
@@ -32,6 +34,7 @@ class SuiteSummary:
     """Aggregated summary of synthetic anomaly and tracking-resilience runs."""
 
     anomaly_metrics: dict[str, Any]
+    anomaly_comparison: dict[str, dict[str, Any]]
     resilience_cases: list[dict[str, Any]]
 
     def to_dict(self) -> dict[str, Any]:
@@ -118,6 +121,23 @@ def run_composite_synthetic_suite(
     scores = detector.anomaly_scores(x_test)
     anomaly_metrics = evaluate_detection(y_test, predictions, scores).to_dict()
 
+    lof_adapter = SklearnOutlierAdapter(
+        LocalOutlierFactor(
+            n_neighbors=min(20, x_train.shape[0] - 1),
+            contamination=float(anomaly_fraction),
+            novelty=True,
+        )
+    ).fit(x_train)
+    lof_metrics = evaluate_detection(
+        y_test,
+        lof_adapter.predict(x_test),
+        lof_adapter.anomaly_scores(x_test),
+    ).to_dict()
+    anomaly_comparison = {
+        "synthetic_baseline_isolation_forest": anomaly_metrics,
+        "sklearn_local_outlier_factor": lof_metrics,
+    }
+
     steps = np.arange(trajectory_samples, dtype=np.float64)
     truth = np.column_stack(
         (
@@ -141,13 +161,26 @@ def run_composite_synthetic_suite(
 
     summary = SuiteSummary(
         anomaly_metrics=anomaly_metrics,
+        anomaly_comparison=anomaly_comparison,
         resilience_cases=resilience_cases,
     )
     configuration: dict[str, Any] = {
         "dataset": "composite_synthetic_benchmark_v1",
         "anomaly_dataset": "gaussian_feature_outliers_v1",
         "trajectory_dataset": "synthetic_abstract_2d_trajectory_v1",
-        "model": "sklearn.IsolationForest",
+        "anomaly_models": {
+            "synthetic_baseline_isolation_forest": {
+                "estimator": "sklearn.ensemble.IsolationForest",
+                "role": "project_baseline",
+            },
+            "sklearn_local_outlier_factor": {
+                "estimator": "sklearn.neighbors.LocalOutlierFactor",
+                "novelty": True,
+                "n_neighbors": min(20, int(x_train.shape[0]) - 1),
+                "contamination": float(anomaly_fraction),
+            },
+        },
+        "comparison_protocol": "same_deterministic_stratified_train_test_split",
         "anomaly_samples": int(anomaly_samples),
         "anomaly_fraction": float(anomaly_fraction),
         "test_size": float(test_size),
