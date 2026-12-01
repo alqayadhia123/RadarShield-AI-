@@ -103,8 +103,10 @@ completed integration: each adapter must pass its own contract tests and benchma
 ## Reproducibility
 
 See [Experiment Tracking](docs/experiment_tracking.md), [Experimental Methodology](docs/methodology.md),
-and [Reproducibility Guide](docs/reproducibility.md). Tests use synthetic inputs and
-the isolated CI broker; no physical device or production broker connection is claimed.
+[Reproducibility Guide](docs/reproducibility.md), and
+[Examples and Validation Guide](docs/examples_and_validation.md).
+Tests use synthetic inputs and the isolated CI broker; no physical device or production
+broker connection is claimed.
 
 ## Development, security, citation, and license
 
