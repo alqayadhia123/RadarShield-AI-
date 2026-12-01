@@ -71,7 +71,9 @@ def run_composite_synthetic_suite(
         raise ValueError("anomaly_fraction must be a finite number in (0, 0.5)")
     if not np.isfinite(anomaly_fraction) or not 0.0 < anomaly_fraction < 0.5:
         raise ValueError("anomaly_fraction must be a finite number in (0, 0.5)")
-    if isinstance(test_size, bool) or not isinstance(test_size, (int, float, np.integer, np.floating)):
+    if isinstance(test_size, bool) or not isinstance(
+        test_size, (int, float, np.integer, np.floating)
+    ):
         raise ValueError("test_size must be a finite number in [0.05, 0.9]")
     if not np.isfinite(test_size) or not 0.05 <= test_size <= 0.9:
         raise ValueError("test_size must be a finite number in [0.05, 0.9]")
