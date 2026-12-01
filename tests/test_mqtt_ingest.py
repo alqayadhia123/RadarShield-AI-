@@ -1,5 +1,5 @@
 import json
-from datetime import timezone
+from datetime import UTC
 
 import pytest
 
@@ -29,7 +29,7 @@ def test_parse_valid_esp32_telemetry():
     assert reading.site_id == "lab-west"
     assert reading.metric == "temperature"
     assert reading.value == 23.5
-    assert reading.timestamp.tzinfo is timezone.utc
+    assert reading.timestamp.tzinfo is UTC
 
 
 @pytest.mark.parametrize(
