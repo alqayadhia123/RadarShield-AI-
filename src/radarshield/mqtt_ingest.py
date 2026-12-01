@@ -120,10 +120,16 @@ class MqttTelemetrySubscriber:
             raise ValueError("broker_host must be a non-empty hostname")
         if not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535:
             raise ValueError("port must be an integer in [1, 65535]")
-        if not isinstance(topic_filter, str) or not topic_filter.startswith(
-            "radarshield/telemetry/"
+        topic_parts = topic_filter.split("/") if isinstance(topic_filter, str) else []
+        if (
+            len(topic_parts) != 4
+            or topic_parts[:2] != ["radarshield", "telemetry"]
+            or topic_parts[3] != "readings"
+            or (topic_parts[2] != "+" and not _IDENTIFIER.fullmatch(topic_parts[2]))
         ):
-            raise ValueError("topic_filter must be within radarshield/telemetry/")
+            raise ValueError(
+                "topic_filter must target one sensor's readings under radarshield/telemetry/"
+            )
         if (username is None) != (password is None):
             raise ValueError("username and password must be supplied together")
         if not callable(on_reading):
