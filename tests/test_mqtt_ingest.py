@@ -134,6 +134,7 @@ def test_message_handler_reports_invalid_payload_and_continues():
     assert received == []
     assert subscriber._handle_message(valid_payload()) is True
     assert len(received) == 1
+    assert subscriber.last_error is None
 
 
 def test_message_handler_isolates_application_callback_failure():
@@ -230,7 +231,6 @@ def test_connect_handler_reports_subscription_failure():
     subscriber._handle_connect(FakeClient(), SuccessfulReason())
     assert isinstance(subscriber.last_error, ConnectionError)
     assert "rc=4" in str(subscriber.last_error)
-
 
 
 def test_connect_handler_reports_subscription_exception():
