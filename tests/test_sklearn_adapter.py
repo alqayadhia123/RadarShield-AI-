@@ -53,7 +53,7 @@ def test_sklearn_adapter_rejects_invalid_estimator_outputs() -> None:
             return np.zeros(values.shape[0], dtype=np.float64)
 
     adapter = SklearnOutlierAdapter(InvalidEstimator()).fit(np.ones((12, 2)))
-    with pytest.raises(ValueError, match=r"-1/\\+1"):
+    with pytest.raises(ValueError, match=r"-1/\+1"):
         adapter.predict(np.ones((3, 2)))
 
 
