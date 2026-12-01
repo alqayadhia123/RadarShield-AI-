@@ -61,9 +61,7 @@ def parse_sensor_payload(payload: bytes | str) -> SensorReading:
         raise ValueError("sensor_id must be a 1-64 character safe identifier")
 
     site_id = document.get("site_id")
-    if site_id is not None and (
-        not isinstance(site_id, str) or not _IDENTIFIER.fullmatch(site_id)
-    ):
+    if site_id is not None and (not isinstance(site_id, str) or not _IDENTIFIER.fullmatch(site_id)):
         raise ValueError("site_id must be a 1-64 character logical identifier")
 
     metric = document["metric"]
