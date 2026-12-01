@@ -182,7 +182,10 @@ def test_connect_handler_subscribes_only_after_successful_connection():
         on_reading=lambda _reading: None,
     )
 
-    subscriber._handle_connect(client, type("Reason", (), {"is_failure": False})())
+    class SuccessfulReason:
+        is_failure = False
+
+    subscriber._handle_connect(client, SuccessfulReason())
     assert client.calls == [(DEFAULT_TOPIC_FILTER, 1)]
     assert subscriber.last_error is None
 
@@ -199,10 +202,13 @@ def test_connect_handler_reports_broker_rejection_without_subscribing():
         on_error=errors.append,
     )
 
-    subscriber._handle_connect(
-        FakeClient(),
-        type("Reason", (), {"is_failure": True, "__str__": lambda _self: "not authorized"})(),
-    )
+    class RejectedReason:
+        is_failure = True
+
+        def __str__(self):
+            return "not authorized"
+
+    subscriber._handle_connect(FakeClient(), RejectedReason())
     assert isinstance(subscriber.last_error, ConnectionError)
     assert errors == [subscriber.last_error]
 
@@ -218,9 +224,28 @@ def test_connect_handler_reports_subscription_failure():
         on_reading=lambda _reading: None,
     )
 
-    subscriber._handle_connect(
-        FakeClient(),
-        type("Reason", (), {"is_failure": False})(),
-    )
+    class SuccessfulReason:
+        is_failure = False
+
+    subscriber._handle_connect(FakeClient(), SuccessfulReason())
     assert isinstance(subscriber.last_error, ConnectionError)
     assert "rc=4" in str(subscriber.last_error)
+
+
+
+def test_connect_handler_reports_subscription_exception():
+    class FakeClient:
+        def subscribe(self, _topic, qos):
+            assert qos == 1
+            raise OSError("broker socket unavailable")
+
+    subscriber = MqttTelemetrySubscriber(
+        broker_host="mqtt.example.test",
+        on_reading=lambda _reading: None,
+    )
+
+    class SuccessfulReason:
+        is_failure = False
+
+    subscriber._handle_connect(FakeClient(), SuccessfulReason())
+    assert isinstance(subscriber.last_error, OSError)
