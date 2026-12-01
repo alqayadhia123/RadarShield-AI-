@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use RadarShield-AI in research, please cite the repository and record the exact commit."
+title: "RadarShield-AI"
+type: software
+authors:
+  - name: "RadarShield-AI contributors"
+version: 0.1.0
+date-released: 2026-12-01
+license: MIT
