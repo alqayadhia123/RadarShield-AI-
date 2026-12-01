@@ -19,6 +19,7 @@ def main() -> None:
             {
                 "experiment_id": manifest.experiment_id,
                 "anomaly_metrics": summary.anomaly_metrics,
+                "anomaly_comparison": summary.anomaly_comparison,
                 "resilience_cases": len(summary.resilience_cases),
                 "manifest": str(output),
                 "limitations": list(manifest.limitations),
