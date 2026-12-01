@@ -219,7 +219,8 @@ def run_resilience_stress_matrix(
     results: list[ResilienceResult] = []
     for rate_index, rate in enumerate(dropout_rates):
         for pattern_index, pattern in enumerate(patterns):
-            case_seed = int(np.random.SeedSequence([seed, rate_index, pattern_index]).generate_state(1)[0])
+            seed_sequence = np.random.SeedSequence([seed, rate_index, pattern_index])
+            case_seed = int(seed_sequence.generate_state(1)[0])
             if pattern == "bernoulli":
                 dropped, mask = apply_random_dropouts(
                     observed_values, dropout_rate=rate, seed=case_seed
