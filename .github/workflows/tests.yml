@@ -24,3 +24,4 @@ jobs:
       - run: pytest
       - run: python examples/run_demo.py
       - run: python -m pip wheel --no-deps --wheel-dir dist .
+      - run: python -c "from pathlib import Path; from zipfile import ZipFile; wheel = next(Path('dist').glob('*.whl')); files = ZipFile(wheel).namelist(); assert 'radarshield/py.typed' in files; print(wheel.name)"
