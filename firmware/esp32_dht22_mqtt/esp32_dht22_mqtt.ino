@@ -46,6 +46,7 @@ DHT dht(DHT_PIN, DHT_TYPE);
 
 unsigned long lastPublish = 0;
 unsigned long lastReconnectAttempt = 0;
+bool configurationValid = false;
 
 bool isSafeIdentifier(const char *value) {
   if (value == nullptr || value[0] == '\0') {
@@ -189,9 +190,8 @@ void setup() {
     return;
   }
 
-  if (!connectWiFi()) {
-    return;
-  }
+  // Start SNTP before WiFi is available; synchronization completes after association.
+  configTime(0, 0, "pool.ntp.org", "time.nist.gov");
 
   // CA certificate verification is mandatory; no insecure TLS fallback.
   tlsClient.setCACert(MQTT_ROOT_CA_CERT);
@@ -200,15 +200,21 @@ void setup() {
     Serial.println("Unable to configure MQTT packet buffer; firmware halted.");
     return;
   }
+  configurationValid = true;
 
-  // UTC offset is zero. Do not start TLS until the clock is synchronized.
-  configTime(0, 0, "pool.ntp.org", "time.nist.gov");
+  if (!connectWiFi()) {
+    return;  // loop() retries with a bounded interval.
+  }
   if (waitForTimeSync(TIME_SYNC_TIMEOUT_MS)) {
     connectMqtt();
   }
 }
 
 void loop() {
+  if (!configurationValid) {
+    delay(1000);
+    return;
+  }
   const unsigned long now = millis();
 
   if (WiFi.status() != WL_CONNECTED || !mqttClient.connected()) {
