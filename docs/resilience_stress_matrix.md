@@ -21,7 +21,7 @@ missing counts, position RMSE, velocity RMSE, total processing time, and process
 input sample. RMSE is computed from the first available observation onward. The initial state is
 estimated from the first two available measurements, so the initialization interval is excluded.
 
-Processing time is descriptive wall-clock telemetry, not a real-time performance guarantee.
+Processing time measures the state-estimation loop only; generation of dropout masks and experiment-manifest serialization are excluded. It is descriptive wall-clock telemetry, not a real-time performance guarantee. The benchmark reuses the package's shared `ConstantVelocityKalman` implementation rather than maintaining a second filter implementation.
 Results depend on the synthetic trajectory, noise, filter parameters, and software environment.
 
 ## Run
