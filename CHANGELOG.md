@@ -2,7 +2,24 @@
 
 All notable project changes will be documented here.
 
-## [0.1.0] - 2026-12-02
+## [0.2.0] - 2026-12-01
+
+### Added
+- TLS-enabled, read-only MQTT telemetry ingestion with bounded payload validation and an explicit sensor metric/unit contract.
+- Error isolation and reporting for malformed telemetry, application callbacks, broker connection rejection, and subscription failures.
+- Reference ESP32 / ESP32-S3 DHT22 firmware for civil laboratory temperature and humidity telemetry.
+- MQTT/TLS integration coverage using an isolated Mosquitto broker and ephemeral test certificates.
+- ESP32 and ESP32-S3 firmware compilation checks in GitHub Actions.
+
+### Changed
+- MQTT subscriber startup now uses asynchronous connection and retry-enabled network-loop handling.
+- Firmware validates identifiers, waits for UTC time synchronization before TLS, bounds connection attempts, checks packet sizing and publish results, and documents PubSubClient QoS 0 limitations.
+
+### Safety and limitations
+- MQTT remains telemetry-only; no command subscription, device control, RF transmission, jamming, spoofing, targeting, or operational control is included.
+- CI validates a local ephemeral broker and firmware compilation; it does not prove production broker connectivity, physical hardware operation, sensor wiring, or field performance.
+
+## [0.1.0] - 2026-12-01
 
 ### Added
 - Standardized binary detection, regression, and availability metrics.
@@ -25,4 +42,3 @@ All notable project changes will be documented here.
 - Processing-time measurements are descriptive and are not real-time guarantees.
 
 ## Unreleased
-
