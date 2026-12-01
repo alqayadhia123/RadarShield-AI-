@@ -37,10 +37,11 @@ path = save_suite_manifest(
 ```
 
 The suite returns a `SuiteSummary` and an `ExperimentManifest`. The summary
-contains baseline `anomaly_metrics`, an `anomaly_comparison` mapping with metrics for
-both estimators, and one record per dropout-rate/pattern combination. The baseline
-metrics field remains available for compatibility. The manifest records estimator
-identities, LOF settings, and the shared-split comparison protocol.
+contains baseline `anomaly_metrics`, candidate `candidate_anomaly_metrics`, and one
+record per dropout-rate/pattern combination. The `anomaly_comparison` property and
+serialized manifest key remain available as a combined mapping for compatibility.
+The manifest records estimator identities, LOF settings, and the shared-split
+comparison protocol.
 Processing-time fields are diagnostic and naturally vary between executions;
 deterministic comparisons should focus on configuration, counts, and error metrics.
 
