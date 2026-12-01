@@ -35,6 +35,13 @@ All notable project changes will be documented here.
 - Separated optional PyOD, PyTorch, Stone Soup, visualization, and MQTT dependencies so optional research packages are not installed with the core development extra.
 - Clarified that PyTorch, Stone Soup, and plotting libraries are optional dependencies, not completed first-party adapters or dashboards.
 
+### Fixed
+- Added pytest source-path configuration so tests can import the package consistently from the repository's `src/` layout.
+- Hardened MQTT ingestion so malformed or invalid payloads are reported through the error callback and ignored without terminating the network loop.
+- Made the ESP32 firmware wait for NTP time synchronization before initiating TLS broker connections.
+- Addressed spectrogram-generation warnings in the signal-processing path.
+- Accepted NumPy integer scalar inputs in burst-dropout validation while retaining strict parameter checks.
+
 ### Safety and limitations
 - Benchmarks remain synthetic and abstract; no physical radar or field-performance claims are made.
 - MQTT remains a read-only telemetry ingestion path for authorized civil/industrial sensor data.
