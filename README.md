@@ -46,9 +46,10 @@ python examples/run_research_benchmark.py
 python examples/run_resilience_benchmark.py
 ```
 
-The research benchmark writes a provenance JSON file under
-`artifacts/experiments/`. It uses deterministic synthetic data and a held-out split;
-its scores are not evidence of field performance.
+The research benchmark writes provenance JSON under `artifacts/experiments/`. Its
+synthetic scores are not evidence of field performance. See the
+[Examples and Validation Guide](docs/examples_and_validation.md) for all four scripts,
+their parameters, outputs, and validation limits.
 
 ## ESP32 / ESP32-S3 via MQTT
 
