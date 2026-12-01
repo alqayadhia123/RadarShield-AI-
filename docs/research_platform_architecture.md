@@ -15,12 +15,13 @@ interfaces.
 1. **Ingestion:** deterministic synthetic generators and optional TLS MQTT subscriber.
 2. **Contracts:** bounded JSON, metric/unit allowlists, timezone-aware timestamps,
    finite values, and an explicit telemetry topic namespace.
-3. **Analysis:** DSP, anomaly baselines, and abstract state estimation.
+3. **Analysis:** DSP, Isolation Forest baseline, and abstract state estimation.
 4. **Evaluation:** detection, regression, and availability metrics.
 5. **Provenance:** JSON manifest with Git revision, environment, seed, dimensions,
    configuration digest, metrics, and limitations.
-6. **Extensions:** optional PyOD adapter; PyTorch, Stone Soup, and plotting remain
-   opt-in dependencies requiring independent validation.
+6. **Extensions:** PyOD adapter is implemented. PyTorch, Stone Soup, and plotting
+   libraries are optional dependencies only; they are not presented as completed
+   adapters or dashboard integrations.
 
 ## Reproducible run
 
@@ -40,10 +41,11 @@ observed fraction; missing values are never silently converted to zero.
 
 Scikit-learn remains the core baseline. `AnomalyModel` defines a small adapter
 contract. `PyODAdapter` loads PyOD lazily and does not download models or execute
-remote code. Install with `pip install "radarshield-ai[ml]"`.
+remote code. Install with `pip install "radarshield-ai[pyod]"`.
 
 PyTorch and Stone Soup are optional research dependencies, not runtime requirements.
-Adapters must be isolated, tested, and compared on identical synthetic splits.
+They are not yet connected through first-party adapters. Any future adapters must be
+isolated, tested, and compared on identical synthetic splits.
 
 ## Sensors
 
