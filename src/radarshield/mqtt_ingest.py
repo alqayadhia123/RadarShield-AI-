@@ -9,9 +9,9 @@ import json
 import math
 import re
 import ssl
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-from collections.abc import Callable
 
 _ALLOWED_UNITS = {
     "temperature": {"C", "°C"},
