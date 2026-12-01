@@ -28,5 +28,14 @@ Thumbs.db
 runs/
 outputs/
 
+# Local environment and credentials (keep sanitized *.example templates)
+.env
+.env.*
+!.env.example
+.secrets/
+*.key
+*.p12
+*.pfx
+
 # Local hardware and broker credentials
 firmware/**/secrets.h

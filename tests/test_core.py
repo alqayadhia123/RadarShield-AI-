@@ -66,3 +66,17 @@ def test_dropout_is_reproducible():
     assert np.array_equal(mask_a, mask_b)
     assert np.array_equal(np.isnan(a), np.isnan(b))
     assert availability_ratio(mask_a) == pytest.approx(np.mean(mask_a))
+
+
+def test_package_versions_match_project_and_citation_metadata():
+    import tomllib
+    from pathlib import Path
+
+    from radarshield import __version__
+
+    root = Path(__file__).resolve().parents[1]
+    project_version = tomllib.loads((root / "pyproject.toml").read_text())["project"]["version"]
+    citation_text = (root / "CITATION.cff").read_text()
+
+    assert __version__ == project_version
+    assert f"version: {project_version}" in citation_text
