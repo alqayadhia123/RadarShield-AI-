@@ -91,9 +91,7 @@ def create_experiment_manifest(
         )
         json.dumps(metrics, sort_keys=True, allow_nan=False)
     except (TypeError, ValueError) as exc:
-        raise ValueError(
-            "configuration and metrics must be finite JSON-compatible values"
-        ) from exc
+        raise ValueError("configuration and metrics must be finite JSON-compatible values") from exc
 
     return ExperimentManifest(
         schema_version="1.0",
