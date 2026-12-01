@@ -196,6 +196,7 @@ void setup() {
   // CA certificate verification is mandatory; no insecure TLS fallback.
   tlsClient.setCACert(MQTT_ROOT_CA_CERT);
   mqttClient.setServer(MQTT_HOST, MQTT_PORT);
+  mqttClient.setSocketTimeout(5);
   if (!mqttClient.setBufferSize(384)) {
     Serial.println("Unable to configure MQTT packet buffer; firmware halted.");
     return;
