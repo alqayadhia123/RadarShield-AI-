@@ -4,6 +4,8 @@
 
 RadarShield-AI is an educational research codebase. Signal-processing and algorithm demonstrations use synthetic, non-operational data. An optional, read-only MQTT adapter accepts authorized civil/industrial telemetry from ESP32 / ESP32-S3 devices.
 
+**Current version:** [v0.2.0](https://github.com/alqayadhia123/RadarShield-AI-/releases/tag/v0.2.0) (pre-release).
+
 ## Research scope
 
 - Deterministic generic signal generation and DSP (FFT, spectrogram).
@@ -63,9 +65,18 @@ Install the optional adapter:
 python -m pip install -e ".[mqtt]"
 ```
 
+The reference Arduino sketch is at
+`firmware/esp32_dht22_mqtt/esp32_dht22_mqtt.ino`. It publishes DHT22 temperature
+and humidity telemetry over TLS; it does not subscribe to commands. Copy
+`secrets.example.h` to a local `secrets.h`, replace placeholders locally, and
+never commit the local secrets file.
+
 See [MQTT Sensor Ingestion](docs/mqtt_sensor_ingestion.md) for the JSON contract,
-supported measurements, TLS defaults, broker ACL recommendations, and a read-only
-subscriber example. Core installation remains independent of Paho MQTT.
+supported measurements, TLS defaults, broker ACL recommendations, subscriber example,
+and CI integration-test boundaries. The CI integration test uses a local ephemeral
+Mosquitto broker and generated test certificates; firmware CI compiles ESP32 and
+ESP32-S3 targets. These checks do not prove physical hardware operation or production
+broker connectivity.
 
 ## Optional libraries
 
@@ -92,10 +103,10 @@ completed integration: each adapter must pass its own contract tests and benchma
 ## Reproducibility
 
 See [Experiment Tracking](docs/experiment_tracking.md), [Experimental Methodology](docs/methodology.md),
-and [Reproducibility Guide](docs/reproducibility.md). MQTT parser tests use synthetic
-payloads; no physical device or live broker connection is claimed.
+and [Reproducibility Guide](docs/reproducibility.md). Tests use synthetic inputs and
+the isolated CI broker; no physical device or production broker connection is claimed.
 
 ## Development, security, citation, and license
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md),
-[CITATION.cff](CITATION.cff), and [LICENSE](LICENSE).
+`CITATION.cff`, and [LICENSE](LICENSE).
