@@ -45,15 +45,22 @@ jobs:
           RADARSHIELD_MQTT_PORT: "8883"
         run: |
           TLS_DIR="$RUNNER_TEMP/radarshield-mqtt-tls"
-          cat > "$TLS_DIR/mosquitto.conf" <<EOF
+          BROKER_DIR="/var/lib/mosquitto/radarshield-ci"
+          sudo install -d -o mosquitto -g mosquitto -m 750 "$BROKER_DIR"
+          sudo install -o mosquitto -g mosquitto -m 640 "$TLS_DIR/ca.crt" "$BROKER_DIR/ca.crt"
+          sudo install -o mosquitto -g mosquitto -m 640 "$TLS_DIR/server.crt" "$BROKER_DIR/server.crt"
+          sudo install -o mosquitto -g mosquitto -m 640 "$TLS_DIR/server.key" "$BROKER_DIR/server.key"
+          sudo tee "$BROKER_DIR/mosquitto.conf" > /dev/null <<EOF
           listener 8883 127.0.0.1
-          cafile $TLS_DIR/ca.crt
-          certfile $TLS_DIR/server.crt
-          keyfile $TLS_DIR/server.key
+          cafile $BROKER_DIR/ca.crt
+          certfile $BROKER_DIR/server.crt
+          keyfile $BROKER_DIR/server.key
           allow_anonymous true
           persistence false
           EOF
-          mosquitto -c "$TLS_DIR/mosquitto.conf" > "$TLS_DIR/mosquitto.log" 2>&1 &
+          sudo chown mosquitto:mosquitto "$BROKER_DIR/mosquitto.conf"
+          sudo chmod 640 "$BROKER_DIR/mosquitto.conf"
+          sudo -u mosquitto mosquitto -c "$BROKER_DIR/mosquitto.conf" -v > "$TLS_DIR/mosquitto.log" 2>&1 &
           BROKER_PID=$!
           trap 'kill "$BROKER_PID" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
