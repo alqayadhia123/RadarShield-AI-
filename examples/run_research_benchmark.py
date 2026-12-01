@@ -1,4 +1,5 @@
 """Run a deterministic synthetic anomaly benchmark and save its provenance."""
+
 from __future__ import annotations
 
 import json
