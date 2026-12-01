@@ -77,13 +77,24 @@ def run_composite_synthetic_suite(
         raise ValueError("test_size must be a finite number in [0.05, 0.9]")
     if not isinstance(dropout_rates, tuple) or not dropout_rates:
         raise ValueError("dropout_rates must be a non-empty tuple")
+    for rate in dropout_rates:
+        if (
+            isinstance(rate, bool)
+            or not isinstance(rate, (int, float, np.integer, np.floating))
+            or not np.isfinite(rate)
+            or not 0.0 <= rate < 1.0
+        ):
+            raise ValueError("dropout_rates must contain finite numeric values in [0, 1)")
 
     anomaly_count = max(1, int(round(anomaly_samples * float(anomaly_fraction))))
     normal_count = anomaly_samples - anomaly_count
     test_count = ceil(anomaly_samples * float(test_size))
     train_count = anomaly_samples - test_count
     if min(anomaly_count, normal_count) < 2 or min(test_count, train_count) < 2:
-        raise ValueError("stratified split requires at least two samples per class in each split")
+        raise ValueError(
+            "stratified split requires at least two samples per class overall "
+            "and at least two rows in each split"
+        )
 
     features, labels = make_feature_dataset(
         samples=int(anomaly_samples),
