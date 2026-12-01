@@ -70,6 +70,9 @@ def test_composite_suite_is_reproducible_and_records_provenance(tmp_path):
         ({"test_size": True}, "test_size"),
         ({"dropout_rates": ()}, "dropout_rates"),
         ({"dropout_rates": [0.1, 0.2]}, "dropout_rates"),
+        ({"dropout_rates": (0.1, True)}, "dropout_rates"),
+        ({"dropout_rates": (0.1, float("nan"))}, "dropout_rates"),
+        ({"dropout_rates": (0.1, "invalid")}, "dropout_rates"),
     ],
 )
 def test_composite_suite_rejects_invalid_configuration(kwargs, message):
