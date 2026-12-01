@@ -27,3 +27,6 @@ Thumbs.db
 # Local experiment outputs
 runs/
 outputs/
+
+# Local hardware and broker credentials
+firmware/**/secrets.h
