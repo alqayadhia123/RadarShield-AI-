@@ -172,6 +172,7 @@ class MqttTelemetrySubscriber:
         except Exception as exc:
             self._report_error(exc)
             return False
+        self.last_error = None
         return True
 
     def _handle_connect(self, client, reason_code) -> None:
@@ -179,9 +180,15 @@ class MqttTelemetrySubscriber:
         if reason_code.is_failure:
             self._report_error(ConnectionError(f"MQTT broker rejected connection: {reason_code}"))
             return
-        result, _message_id = client.subscribe(self.topic_filter, qos=1)
+        try:
+            result, _message_id = client.subscribe(self.topic_filter, qos=1)
+        except Exception as exc:
+            self._report_error(exc)
+            return
         if result != 0:
             self._report_error(ConnectionError(f"MQTT telemetry subscription failed: rc={result}"))
+        else:
+            self.last_error = None
 
     def run_forever(self) -> None:
         """Connect with TLS and consume telemetry; requires the optional mqtt extra."""
@@ -201,12 +208,14 @@ class MqttTelemetrySubscriber:
         if self.username is not None:
             client.username_pw_set(self.username, self.password)
 
-        client.on_connect = lambda connected_client, _userdata, _flags, reason_code, _properties: (
+        def on_connect(connected_client, _userdata, _flags, reason_code, _properties):
             self._handle_connect(connected_client, reason_code)
-        )
-        client.on_message = lambda _client, _userdata, message: self._handle_message(
-            message.payload
-        )
+
+        def on_message(_client, _userdata, message):
+            self._handle_message(message.payload)
+
+        client.on_connect = on_connect
+        client.on_message = on_message
         self._client = client
         try:
             client.connect(self.broker_host, self.port, keepalive=60)
