@@ -150,9 +150,7 @@ def _estimate_states(
         if index > first:
             state = model.predict(state)
         if observed[index]:
-            state = model.update(
-                state, measurements[index], measurement_noise=measurement_noise
-            )
+            state = model.update(state, measurements[index], measurement_noise=measurement_noise)
         estimates.append(state.mean.copy())
 
     estimate_array = np.asarray(estimates)
