@@ -6,6 +6,7 @@ The module subscribes to telemetry topics only. It never publishes commands.
 from __future__ import annotations
 
 import json
+import math
 import re
 import ssl
 from dataclasses import dataclass
@@ -66,18 +67,18 @@ def parse_sensor_payload(payload: bytes | str) -> SensorReading:
         raise ValueError("site_id must be a 1-64 character logical identifier")
 
     metric = document["metric"]
-    if metric not in _ALLOWED_UNITS:
+    if not isinstance(metric, str) or metric not in _ALLOWED_UNITS:
         raise ValueError(f"unsupported metric: {metric!r}")
 
     unit = document["unit"]
-    if unit not in _ALLOWED_UNITS[metric]:
+    if not isinstance(unit, str) or unit not in _ALLOWED_UNITS[metric]:
         raise ValueError(f"unit {unit!r} is not valid for metric {metric!r}")
 
     value = document["value"]
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError("value must be a finite number")
     numeric_value = float(value)
-    if not __import__("math").isfinite(numeric_value):
+    if not math.isfinite(numeric_value):
         raise ValueError("value must be a finite number")
 
     timestamp_value = document["timestamp"]
