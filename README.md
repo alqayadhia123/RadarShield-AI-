@@ -14,6 +14,7 @@ RadarShield-AI is an educational research codebase. Signal-processing and algori
 - TLS-enabled, telemetry-only MQTT ingestion for authorized civil/industrial sensors.
 - Standardized detection, regression, and availability metrics.
 - JSON experiment manifests with Git revision, environment, seed, dimensions, metrics, and configuration digest.
+- Composite synthetic benchmark comparing the Isolation Forest project baseline with a scikit-learn Local Outlier Factor adapter on the same deterministic stratified split, alongside resilience stress cases.
 - Stable anomaly-model adapter contract with optional PyOD integration.
 - Reproducible tests and CI quality checks.
 
@@ -28,8 +29,9 @@ Use only devices and data you are authorized to access, in an isolated civil/ind
 See [Research Platform Architecture](docs/research_platform_architecture.md).
 
 Core modules include `synthetic_data.py`, `signal_processing.py`, `anomaly.py`,
-`tracking.py`, `resilience.py`, and `mqtt_ingest.py`. Evaluation and provenance
-are implemented in `metrics.py`, `experiments.py`, and `model_adapters.py`.
+`tracking.py`, `resilience.py`, `mqtt_ingest.py`, and `benchmark_suite.py`.
+Evaluation and provenance are implemented in `metrics.py`, `experiments.py`,
+and `model_adapters.py`.
 
 ## Quick start
 
@@ -46,11 +48,14 @@ ruff format --check .
 python examples/run_demo.py
 python examples/run_research_benchmark.py
 python examples/run_resilience_benchmark.py
+python examples/run_composite_benchmark.py
+python examples/run_full_suite.py
 ```
 
-The research benchmark writes a provenance JSON file under
-`artifacts/experiments/`. It uses deterministic synthetic data and a held-out split;
-its scores are not evidence of field performance.
+The benchmark examples write provenance JSON files under `artifacts/experiments/`.
+They use deterministic synthetic data and abstract models; scores are not evidence of
+field performance. See [Composite Synthetic Benchmark](docs/composite_synthetic_benchmark.md)
+for the combined API, configuration, outputs, and validation boundaries.
 
 ## ESP32 / ESP32-S3 via MQTT
 
@@ -86,8 +91,9 @@ Install only the integration you need:
 | `.[mqtt]` | Paho MQTT | Implemented telemetry-only MQTT subscriber |
 
 The PyOD adapter imports its estimator lazily and requires the `pyod` extra at runtime.
-Core CI validates the adapter contract with a lightweight test double; installing PyOD is
-not required for the base test matrix.
+The scikit-learn outlier adapter uses the existing core scikit-learn dependency and does
+not download models or add a new dependency. The composite benchmark compares it with
+the project baseline using identical deterministic train/test rows.
 
 Optional libraries are not downloaded dynamically, and no model-hub code execution is
 performed. The dependency extras are intentionally separate to avoid installing large
@@ -103,4 +109,4 @@ the isolated CI broker; no physical device or production broker connection is cl
 ## Development, security, citation, and license
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md),
-[CITATION.cff](CITATION.cff), and [LICENSE](LICENSE).
+`CITATION.cff`, and [LICENSE](LICENSE).
