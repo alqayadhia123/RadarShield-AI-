@@ -20,8 +20,10 @@ def make_toy_signal(
 
     This is a basic DSP teaching signal, not a radar waveform or sensor model.
     """
-    if samples < 16:
-        raise ValueError("samples must be at least 16")
+    if not isinstance(samples, (int, np.integer)) or isinstance(samples, bool) or samples < 16:
+        raise ValueError("samples must be an integer of at least 16")
+    if not np.isfinite([sample_rate_hz, tone_hz, noise_std]).all():
+        raise ValueError("signal parameters must be finite")
     if sample_rate_hz <= 0 or not 0 < tone_hz < sample_rate_hz / 2:
         raise ValueError("require sample_rate_hz > 0 and 0 < tone_hz < Nyquist")
     if noise_std < 0:
@@ -38,10 +40,10 @@ def make_feature_dataset(
     *, samples: int = 500, anomaly_fraction: float = 0.05, seed: int = 7
 ) -> tuple[FloatArray, NDArray[np.int64]]:
     """Create abstract Gaussian feature clusters with injected statistical outliers."""
-    if samples < 20:
-        raise ValueError("samples must be at least 20")
-    if not 0.0 < anomaly_fraction < 0.5:
-        raise ValueError("anomaly_fraction must be between 0 and 0.5")
+    if not isinstance(samples, (int, np.integer)) or isinstance(samples, bool) or samples < 20:
+        raise ValueError("samples must be an integer of at least 20")
+    if not np.isfinite(anomaly_fraction) or not 0.0 < anomaly_fraction < 0.5:
+        raise ValueError("anomaly_fraction must be finite and between 0 and 0.5")
 
     rng = np.random.default_rng(seed)
     labels = np.zeros(samples, dtype=np.int64)
