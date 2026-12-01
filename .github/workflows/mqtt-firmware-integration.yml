@@ -37,7 +37,12 @@ jobs:
           openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key \
             -CAcreateserial -out server.crt -days 1 -sha256 -extfile server.ext
           chmod 600 server.key
-      - name: Start isolated TLS broker
+      - name: Run end-to-end TLS ingestion test against isolated broker
+        env:
+          RADARSHIELD_MQTT_TLS_TEST: "1"
+          RADARSHIELD_MQTT_CA_FILE: ${{ runner.temp }}/radarshield-mqtt-tls/ca.crt
+          RADARSHIELD_MQTT_HOST: localhost
+          RADARSHIELD_MQTT_PORT: "8883"
         run: |
           TLS_DIR="$RUNNER_TEMP/radarshield-mqtt-tls"
           cat > "$TLS_DIR/mosquitto.conf" <<EOF
@@ -48,22 +53,25 @@ jobs:
           allow_anonymous true
           persistence false
           EOF
-          mosquitto -c "$TLS_DIR/mosquitto.conf" -d
+          mosquitto -c "$TLS_DIR/mosquitto.conf" > "$TLS_DIR/mosquitto.log" 2>&1 &
+          BROKER_PID=$!
+          trap 'kill "$BROKER_PID" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
             if timeout 1 bash -c '</dev/tcp/127.0.0.1/8883' 2>/dev/null; then
-              exit 0
+              break
+            fi
+            if ! kill -0 "$BROKER_PID" 2>/dev/null; then
+              cat "$TLS_DIR/mosquitto.log"
+              exit 1
             fi
             sleep 1
           done
-          echo "Mosquitto TLS listener did not become ready" >&2
-          exit 1
-      - name: Run end-to-end TLS ingestion test
-        env:
-          RADARSHIELD_MQTT_TLS_TEST: "1"
-          RADARSHIELD_MQTT_CA_FILE: ${{ runner.temp }}/radarshield-mqtt-tls/ca.crt
-          RADARSHIELD_MQTT_HOST: localhost
-          RADARSHIELD_MQTT_PORT: "8883"
-        run: pytest -q tests/integration/test_mqtt_tls_integration.py
+          if ! timeout 1 bash -c '</dev/tcp/127.0.0.1/8883' 2>/dev/null; then
+            cat "$TLS_DIR/mosquitto.log"
+            echo "Mosquitto TLS listener did not become ready" >&2
+            exit 1
+          fi
+          pytest -q tests/integration/test_mqtt_tls_integration.py
 
   firmware-build:
     runs-on: ubuntu-latest
