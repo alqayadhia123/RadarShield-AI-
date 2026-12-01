@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -98,7 +98,7 @@ def create_experiment_manifest(
     return ExperimentManifest(
         schema_version="1.0",
         experiment_id=experiment_id.strip(),
-        created_at_utc=datetime.now(timezone.utc).isoformat(),
+        created_at_utc=datetime.now(UTC).isoformat(),
         git_revision=_git_revision(),
         python_version=sys.version.split()[0],
         platform=platform.platform(),
