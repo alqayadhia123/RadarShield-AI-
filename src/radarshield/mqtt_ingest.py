@@ -218,8 +218,8 @@ class MqttTelemetrySubscriber:
         client.on_message = on_message
         self._client = client
         try:
-            client.connect(self.broker_host, self.port, keepalive=60)
-            client.loop_forever()
+            client.connect_async(self.broker_host, self.port, keepalive=60)
+            client.loop_forever(retry_first_connection=True)
         except Exception:
             self._client = None
             raise
