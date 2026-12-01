@@ -121,7 +121,7 @@ def _estimate_states(
     dt: float,
     process_noise: float,
     measurement_noise: float,
-) -> tuple[float, float, float]:
+) -> tuple[float, float]:
     observed_indices = np.flatnonzero(observed)
     if observed_indices.size < 2:
         raise ValueError("each stress case requires at least two observed measurements")
@@ -175,7 +175,7 @@ def _estimate_states(
     truth = truth_states[first:]
     position_rmse = float(np.sqrt(np.mean((estimate_array[:, :2] - truth[:, :2]) ** 2)))
     velocity_rmse = float(np.sqrt(np.mean((estimate_array[:, 2:] - truth[:, 2:]) ** 2)))
-    return position_rmse, velocity_rmse, float(first)
+    return position_rmse, velocity_rmse
 
 
 def run_resilience_stress_matrix(
@@ -207,6 +207,8 @@ def run_resilience_stress_matrix(
         raise ValueError("filter parameters must be finite")
     if dt <= 0 or process_noise < 0 or measurement_noise <= 0:
         raise ValueError("dt and measurement_noise must be positive; process_noise non-negative")
+    if isinstance(seed, bool) or not isinstance(seed, (int, np.integer)) or seed < 0:
+        raise ValueError("seed must be a non-negative integer")
     if not dropout_rates or any(
         not np.isfinite(rate) or not 0.0 <= rate < 1.0 for rate in dropout_rates
     ):
@@ -234,9 +236,9 @@ def run_resilience_stress_matrix(
                     f"stress case rate={rate}, pattern={pattern} has fewer than two observations"
                 )
             started = perf_counter()
-            position_rmse, velocity_rmse, _ = _estimate_states(
+            position_rmse, velocity_rmse = _estimate_states(
                 truth,
-                np.nan_to_num(dropped, nan=0.0),
+                dropped,
                 mask,
                 dt=dt,
                 process_noise=process_noise,
