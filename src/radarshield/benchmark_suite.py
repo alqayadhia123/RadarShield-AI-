@@ -34,12 +34,22 @@ class SuiteSummary:
     """Aggregated summary of synthetic anomaly and tracking-resilience runs."""
 
     anomaly_metrics: dict[str, Any]
-    anomaly_comparison: dict[str, dict[str, Any]]
+    candidate_anomaly_metrics: dict[str, Any]
     resilience_cases: list[dict[str, Any]]
 
+    @property
+    def anomaly_comparison(self) -> dict[str, dict[str, Any]]:
+        """Return baseline and candidate metrics under stable model identifiers."""
+        return {
+            "synthetic_baseline_isolation_forest": self.anomaly_metrics,
+            "sklearn_local_outlier_factor": self.candidate_anomaly_metrics,
+        }
+
     def to_dict(self) -> dict[str, Any]:
-        """Return a JSON-serializable dictionary."""
-        return asdict(self)
+        """Return a JSON-serializable dictionary with legacy comparison compatibility."""
+        payload = asdict(self)
+        payload["anomaly_comparison"] = self.anomaly_comparison
+        return payload
 
 
 def _validate_integer(name: str, value: int, *, minimum: int) -> None:
@@ -121,9 +131,14 @@ def run_composite_synthetic_suite(
     scores = detector.anomaly_scores(x_test)
     anomaly_metrics = evaluate_detection(y_test, predictions, scores).to_dict()
 
+    lof_neighbors = min(
+        x_train.shape[0] - 1,
+        20,
+        max(5, x_train.shape[0] // 10),
+    )
     lof_adapter = SklearnOutlierAdapter(
         LocalOutlierFactor(
-            n_neighbors=min(20, x_train.shape[0] - 1),
+            n_neighbors=lof_neighbors,
             contamination=float(anomaly_fraction),
             novelty=True,
         )
@@ -133,11 +148,6 @@ def run_composite_synthetic_suite(
         lof_adapter.predict(x_test),
         lof_adapter.anomaly_scores(x_test),
     ).to_dict()
-    anomaly_comparison = {
-        "synthetic_baseline_isolation_forest": anomaly_metrics,
-        "sklearn_local_outlier_factor": lof_metrics,
-    }
-
     steps = np.arange(trajectory_samples, dtype=np.float64)
     truth = np.column_stack(
         (
@@ -161,7 +171,7 @@ def run_composite_synthetic_suite(
 
     summary = SuiteSummary(
         anomaly_metrics=anomaly_metrics,
-        anomaly_comparison=anomaly_comparison,
+        candidate_anomaly_metrics=lof_metrics,
         resilience_cases=resilience_cases,
     )
     configuration: dict[str, Any] = {
@@ -176,7 +186,7 @@ def run_composite_synthetic_suite(
             "sklearn_local_outlier_factor": {
                 "estimator": "sklearn.neighbors.LocalOutlierFactor",
                 "novelty": True,
-                "n_neighbors": min(20, int(x_train.shape[0]) - 1),
+                "n_neighbors": int(lof_neighbors),
                 "contamination": float(anomaly_fraction),
             },
         },
