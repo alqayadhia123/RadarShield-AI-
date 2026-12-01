@@ -10,7 +10,9 @@ from radarshield.resilience import (
 
 def _trajectory(samples: int = 160) -> tuple[np.ndarray, np.ndarray]:
     time = np.arange(samples, dtype=np.float64)
-    truth = np.column_stack((2.0 * time, -0.5 * time, np.full(samples, 2.0), np.full(samples, -0.5)))
+    truth = np.column_stack(
+        (2.0 * time, -0.5 * time, np.full(samples, 2.0), np.full(samples, -0.5))
+    )
     rng = np.random.default_rng(2026)
     measurements = truth[:, :2] + rng.normal(0.0, 0.2, size=(samples, 2))
     return truth, measurements
