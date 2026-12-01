@@ -29,9 +29,7 @@ class ConstantVelocityKalman:
             [[1, 0, dt, 0], [0, 1, 0, dt], [0, 0, 1, 0], [0, 0, 0, 1]],
             dtype=np.float64,
         )
-        self.observation = np.array(
-            [[1, 0, 0, 0], [0, 1, 0, 0]], dtype=np.float64
-        )
+        self.observation = np.array([[1, 0, 0, 0], [0, 1, 0, 0]], dtype=np.float64)
         q = float(process_noise)
         self.process_covariance = q * np.eye(4, dtype=np.float64)
 
