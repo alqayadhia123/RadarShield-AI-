@@ -9,6 +9,8 @@ from typing import Literal
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from radarshield.tracking import ConstantVelocityKalman, KalmanState
+
 FloatArray = NDArray[np.float64]
 DropoutPattern = Literal["bernoulli", "burst"]
 
@@ -129,45 +131,29 @@ def _estimate_states(
     first, second = int(observed_indices[0]), int(observed_indices[1])
     elapsed = (second - first) * dt
     velocity = (measurements[second] - measurements[first]) / elapsed
-    state = np.array(
-        [
-            measurements[first, 0],
-            measurements[first, 1],
-            velocity[0],
-            velocity[1],
-        ],
-        dtype=np.float64,
+    state = KalmanState(
+        np.array(
+            [
+                measurements[first, 0],
+                measurements[first, 1],
+                velocity[0],
+                velocity[1],
+            ],
+            dtype=np.float64,
+        ),
+        np.diag([measurement_noise, measurement_noise, 10.0, 10.0]),
     )
-    covariance = np.diag([measurement_noise, measurement_noise, 10.0, 10.0])
-    transition = np.array(
-        [
-            [1.0, 0.0, dt, 0.0],
-            [0.0, 1.0, 0.0, dt],
-            [0.0, 0.0, 1.0, 0.0],
-            [0.0, 0.0, 0.0, 1.0],
-        ],
-        dtype=np.float64,
-    )
-    observation = np.array([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0]])
-    q = process_noise * np.eye(4)
-    r = measurement_noise * np.eye(2)
-    identity = np.eye(4)
+    model = ConstantVelocityKalman(dt=dt, process_noise=process_noise)
     estimates: list[FloatArray] = []
 
     for index in range(first, truth_states.shape[0]):
         if index > first:
-            state = transition @ state
-            covariance = transition @ covariance @ transition.T + q
-            covariance = 0.5 * (covariance + covariance.T)
+            state = model.predict(state)
         if observed[index]:
-            innovation = measurements[index] - observation @ state
-            innovation_covariance = observation @ covariance @ observation.T + r
-            gain = np.linalg.solve(innovation_covariance, observation @ covariance).T
-            state = state + gain @ innovation
-            residual = identity - gain @ observation
-            covariance = residual @ covariance @ residual.T + gain @ r @ gain.T
-            covariance = 0.5 * (covariance + covariance.T)
-        estimates.append(state.copy())
+            state = model.update(
+                state, measurements[index], measurement_noise=measurement_noise
+            )
+        estimates.append(state.mean.copy())
 
     estimate_array = np.asarray(estimates)
     truth = truth_states[first:]
