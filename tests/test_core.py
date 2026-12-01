@@ -51,9 +51,9 @@ def test_anomaly_detector_requires_fit():
 
 def test_kalman_predict_and_update():
     model = ConstantVelocityKalman(dt=1.0)
-    state = KalmanState(np.array([0., 0., 1., 1.]), np.eye(4))
+    state = KalmanState(np.array([0.0, 0.0, 1.0, 1.0]), np.eye(4))
     predicted = model.predict(state)
-    assert predicted.mean[:2] == pytest.approx([1., 1.])
+    assert predicted.mean[:2] == pytest.approx([1.0, 1.0])
     updated = model.update(predicted, np.array([1.1, 0.9]))
     assert np.isfinite(updated.mean).all()
     assert np.allclose(updated.covariance, updated.covariance.T)
