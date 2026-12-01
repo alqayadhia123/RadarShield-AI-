@@ -28,6 +28,18 @@ def test_composite_suite_is_reproducible_and_records_provenance(tmp_path):
     )
 
     assert first.anomaly_metrics == second.anomaly_metrics
+    assert first.anomaly_comparison == second.anomaly_comparison
+    assert set(first.anomaly_comparison) == {
+        "synthetic_baseline_isolation_forest",
+        "sklearn_local_outlier_factor",
+    }
+    assert (
+        first.anomaly_comparison["synthetic_baseline_isolation_forest"]
+        == first.anomaly_metrics
+    )
+    for model_metrics in first.anomaly_comparison.values():
+        assert model_metrics["roc_auc"] is not None
+        assert 0.0 <= model_metrics["f1"] <= 1.0
     assert len(first.resilience_cases) == len(second.resilience_cases) == 4
     for left, right in zip(first.resilience_cases, second.resilience_cases, strict=True):
         assert left["dropout_rate"] == right["dropout_rate"]
@@ -50,6 +62,7 @@ def test_composite_suite_is_reproducible_and_records_provenance(tmp_path):
     payload = json.loads(path.read_text(encoding="utf-8"))
     assert payload["experiment_id"] == "composite-synthetic-benchmark"
     assert payload["metrics"]["anomaly_metrics"] == first.anomaly_metrics
+    assert payload["metrics"]["anomaly_comparison"] == first.anomaly_comparison
     assert len(payload["metrics"]["resilience_cases"]) == 4
 
 
