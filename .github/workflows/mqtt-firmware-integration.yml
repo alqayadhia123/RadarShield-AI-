@@ -1,0 +1,97 @@
+name: mqtt-firmware-integration
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  mqtt-tls-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project and broker
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,mqtt]"
+          sudo apt-get update
+          sudo apt-get install --yes mosquitto openssl
+      - name: Create ephemeral test CA and broker certificate
+        run: |
+          mkdir -p "$RUNNER_TEMP/radarshield-mqtt-tls"
+          cd "$RUNNER_TEMP/radarshield-mqtt-tls"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+            -keyout ca.key -out ca.crt -subj "/CN=RadarShield CI Test CA"
+          openssl req -newkey rsa:2048 -nodes \
+            -keyout server.key -out server.csr -subj "/CN=localhost"
+          cat > server.ext <<'EOF'
+          subjectAltName=DNS:localhost,IP:127.0.0.1
+          extendedKeyUsage=serverAuth
+          keyUsage=digitalSignature,keyEncipherment
+          EOF
+          openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key \
+            -CAcreateserial -out server.crt -days 1 -sha256 -extfile server.ext
+          chmod 600 server.key
+      - name: Start isolated TLS broker
+        run: |
+          TLS_DIR="$RUNNER_TEMP/radarshield-mqtt-tls"
+          cat > "$TLS_DIR/mosquitto.conf" <<EOF
+          listener 8883 127.0.0.1
+          cafile $TLS_DIR/ca.crt
+          certfile $TLS_DIR/server.crt
+          keyfile $TLS_DIR/server.key
+          allow_anonymous true
+          persistence false
+          EOF
+          mosquitto -c "$TLS_DIR/mosquitto.conf" -d
+          for attempt in $(seq 1 30); do
+            if timeout 1 bash -c '</dev/tcp/127.0.0.1/8883' 2>/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Mosquitto TLS listener did not become ready" >&2
+          exit 1
+      - name: Run end-to-end TLS ingestion test
+        env:
+          RADARSHIELD_MQTT_TLS_TEST: "1"
+          RADARSHIELD_MQTT_CA_FILE: ${{ runner.temp }}/radarshield-mqtt-tls/ca.crt
+          RADARSHIELD_MQTT_HOST: localhost
+          RADARSHIELD_MQTT_PORT: "8883"
+        run: pytest -q tests/integration/test_mqtt_tls_integration.py
+
+  firmware-build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - board: ESP32
+            fqbn: esp32:esp32:esp32
+          - board: ESP32-S3
+            fqbn: esp32:esp32:esp32s3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install pinned ESP32 platform and libraries
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls \
+            https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@3.0.7
+          arduino-cli lib update-index
+          arduino-cli lib install PubSubClient
+          arduino-cli lib install "DHT sensor library"
+          arduino-cli lib install "Adafruit Unified Sensor"
+      - name: Compile ${{ matrix.board }} telemetry firmware
+        run: |
+          cp firmware/esp32_dht22_mqtt/secrets.example.h \
+            firmware/esp32_dht22_mqtt/secrets.h
+          arduino-cli compile --fqbn "${{ matrix.fqbn }}" \
+            firmware/esp32_dht22_mqtt
