@@ -101,3 +101,127 @@ def test_subscriber_defaults_to_telemetry_only_topic_and_tls_context():
     assert subscriber.topic_filter == DEFAULT_TOPIC_FILTER
     assert subscriber.tls_context.verify_mode == 2
     assert subscriber.tls_context.check_hostname is True
+
+
+
+def test_message_handler_delivers_valid_reading():
+    received = []
+    errors = []
+    subscriber = MqttTelemetrySubscriber(
+        broker_host="mqtt.example.test",
+        on_reading=received.append,
+        on_error=errors.append,
+    )
+
+    assert subscriber._handle_message(valid_payload()) is True
+    assert len(received) == 1
+    assert received[0].sensor_id == "esp32-line-01"
+    assert errors == []
+    assert subscriber.last_error is None
+
+
+def test_message_handler_reports_invalid_payload_and_continues():
+    received = []
+    errors = []
+    subscriber = MqttTelemetrySubscriber(
+        broker_host="mqtt.example.test",
+        on_reading=received.append,
+        on_error=errors.append,
+    )
+
+    assert subscriber._handle_message(b"not-json") is False
+    assert isinstance(subscriber.last_error, ValueError)
+    assert errors == [subscriber.last_error]
+    assert received == []
+    assert subscriber._handle_message(valid_payload()) is True
+    assert len(received) == 1
+
+
+def test_message_handler_isolates_application_callback_failure():
+    errors = []
+
+    def broken_callback(_reading):
+        raise RuntimeError("consumer unavailable")
+
+    subscriber = MqttTelemetrySubscriber(
+        broker_host="mqtt.example.test",
+        on_reading=broken_callback,
+        on_error=errors.append,
+    )
+
+    assert subscriber._handle_message(valid_payload()) is False
+    assert isinstance(subscriber.last_error, RuntimeError)
+    assert errors == [subscriber.last_error]
+
+
+def test_error_observer_failure_does_not_escape_message_handler():
+    def broken_error_observer(_error):
+        raise RuntimeError("logger unavailable")
+
+    subscriber = MqttTelemetrySubscriber(
+        broker_host="mqtt.example.test",
+        on_reading=lambda _reading: None,
+        on_error=broken_error_observer,
+    )
+
+    assert subscriber._handle_message(b"invalid") is False
+    assert isinstance(subscriber.last_error, ValueError)
+
+
+def test_connect_handler_subscribes_only_after_successful_connection():
+    class FakeClient:
+        def __init__(self):
+            self.calls = []
+
+        def subscribe(self, topic, qos):
+            self.calls.append((topic, qos))
+            return 0, 7
+
+    client = FakeClient()
+    subscriber = MqttTelemetrySubscriber(
+        broker_host="mqtt.example.test",
+        on_reading=lambda _reading: None,
+    )
+
+    subscriber._handle_connect(client, type("Reason", (), {"is_failure": False})())
+    assert client.calls == [(DEFAULT_TOPIC_FILTER, 1)]
+    assert subscriber.last_error is None
+
+
+def test_connect_handler_reports_broker_rejection_without_subscribing():
+    class FakeClient:
+        def subscribe(self, *_args, **_kwargs):
+            raise AssertionError("must not subscribe after rejected connection")
+
+    errors = []
+    subscriber = MqttTelemetrySubscriber(
+        broker_host="mqtt.example.test",
+        on_reading=lambda _reading: None,
+        on_error=errors.append,
+    )
+
+    subscriber._handle_connect(
+        FakeClient(),
+        type("Reason", (), {"is_failure": True, "__str__": lambda _self: "not authorized"})(),
+    )
+    assert isinstance(subscriber.last_error, ConnectionError)
+    assert errors == [subscriber.last_error]
+
+
+def test_connect_handler_reports_subscription_failure():
+    class FakeClient:
+        def subscribe(self, _topic, qos):
+            assert qos == 1
+            return 4, None
+
+    subscriber = MqttTelemetrySubscriber(
+        broker_host="mqtt.example.test",
+        on_reading=lambda _reading: None,
+    )
+
+    subscriber._handle_connect(
+        FakeClient(),
+        type("Reason", (), {"is_failure": False})(),
+    )
+    assert isinstance(subscriber.last_error, ConnectionError)
+    assert "rc=4" in str(subscriber.last_error)
