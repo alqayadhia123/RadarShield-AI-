@@ -38,6 +38,8 @@ def test_parse_valid_esp32_telemetry():
         {"sensor_id": "../device"},
         {"site_id": "plant/line/secret"},
         {"metric": "target_location"},
+        {"metric": ["temperature"]},
+        {"unit": ["C"]},
         {"metric": "temperature", "unit": "m"},
         {"value": True},
         {"value": float("inf")},
@@ -63,7 +65,8 @@ def test_rejects_oversized_payload():
 
 
 def test_subscriber_requires_valid_configuration():
-    callback = lambda _reading: None
+    def callback(_reading):
+        return None
     with pytest.raises(ValueError):
         MqttTelemetrySubscriber(broker_host="", on_reading=callback)
     with pytest.raises(ValueError):
