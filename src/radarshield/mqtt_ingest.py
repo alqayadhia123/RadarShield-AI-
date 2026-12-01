@@ -100,7 +100,12 @@ def parse_sensor_payload(payload: bytes | str) -> SensorReading:
 
 
 class MqttTelemetrySubscriber:
-    """TLS-enabled, telemetry-only MQTT subscriber for a trusted broker."""
+    """TLS-enabled, telemetry-only MQTT subscriber for a trusted broker.
+
+    Parser and application-callback failures are isolated from Paho's network
+    loop and exposed through last_error and the optional on_error callback.
+    The subscriber never publishes messages.
+    """
 
     def __init__(
         self,
@@ -113,6 +118,7 @@ class MqttTelemetrySubscriber:
         password: str | None = None,
         client_id: str = "radarshield-telemetry-reader",
         tls_context: ssl.SSLContext | None = None,
+        on_error: Callable[[Exception], None] | None = None,
     ) -> None:
         if not isinstance(broker_host, str) or not broker_host.strip():
             raise ValueError("broker_host must be a non-empty hostname")
@@ -132,6 +138,10 @@ class MqttTelemetrySubscriber:
             raise ValueError("username and password must be supplied together")
         if not callable(on_reading):
             raise ValueError("on_reading must be callable")
+        if on_error is not None and not callable(on_error):
+            raise ValueError("on_error must be callable when supplied")
+        if not isinstance(client_id, str) or not client_id.strip():
+            raise ValueError("client_id must be a non-empty string")
         self.broker_host = broker_host.strip()
         self.port = port
         self.topic_filter = topic_filter
@@ -140,7 +150,38 @@ class MqttTelemetrySubscriber:
         self.on_reading = on_reading
         self.client_id = client_id
         self.tls_context = tls_context or ssl.create_default_context()
+        self.on_error = on_error
+        self.last_error: Exception | None = None
         self._client = None
+
+    def _report_error(self, error: Exception) -> None:
+        """Record an ingestion error without allowing an observer to break the loop."""
+        self.last_error = error
+        if self.on_error is not None:
+            try:
+                self.on_error(error)
+            except Exception:
+                # Error reporting is best-effort; never recurse or kill the network loop.
+                pass
+
+    def _handle_message(self, payload: bytes) -> bool:
+        """Validate and deliver one message; return False for rejected messages."""
+        try:
+            reading = parse_sensor_payload(payload)
+            self.on_reading(reading)
+        except Exception as exc:
+            self._report_error(exc)
+            return False
+        return True
+
+    def _handle_connect(self, client, reason_code) -> None:
+        """Subscribe only after a successful broker connection."""
+        if reason_code.is_failure:
+            self._report_error(ConnectionError(f"MQTT broker rejected connection: {reason_code}"))
+            return
+        result, _message_id = client.subscribe(self.topic_filter, qos=1)
+        if result != 0:
+            self._report_error(ConnectionError(f"MQTT telemetry subscription failed: rc={result}"))
 
     def run_forever(self) -> None:
         """Connect with TLS and consume telemetry; requires the optional mqtt extra."""
@@ -160,24 +201,26 @@ class MqttTelemetrySubscriber:
         if self.username is not None:
             client.username_pw_set(self.username, self.password)
 
-        def on_connect(client, _userdata, _flags, reason_code, _properties):
-            if reason_code.is_failure:
-                raise ConnectionError(f"MQTT broker rejected connection: {reason_code}")
-            client.subscribe(self.topic_filter, qos=1)
-
-        def on_message(_client, _userdata, message):
-            reading = parse_sensor_payload(message.payload)
-            self.on_reading(reading)
-
-        client.on_connect = on_connect
-        client.on_message = on_message
+        client.on_connect = lambda connected_client, _userdata, _flags, reason_code, _properties: (
+            self._handle_connect(connected_client, reason_code)
+        )
+        client.on_message = lambda _client, _userdata, message: self._handle_message(
+            message.payload
+        )
         self._client = client
-        client.connect(self.broker_host, self.port, keepalive=60)
-        client.loop_forever()
+        try:
+            client.connect(self.broker_host, self.port, keepalive=60)
+            client.loop_forever()
+        except Exception:
+            self._client = None
+            raise
 
     def stop(self) -> None:
         """Disconnect the subscriber if it is running."""
-        if self._client is not None:
-            self._client.disconnect()
-            self._client.loop_stop()
+        client = self._client
+        if client is not None:
             self._client = None
+            try:
+                client.disconnect()
+            finally:
+                client.loop_stop()
