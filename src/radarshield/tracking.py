@@ -23,7 +23,9 @@ class ConstantVelocityKalman:
 
     def __init__(self, *, dt: float = 1.0, process_noise: float = 0.1) -> None:
         if not np.isfinite([dt, process_noise]).all() or dt <= 0 or process_noise < 0:
-            raise ValueError("dt must be finite and positive; process_noise finite and non-negative")
+            raise ValueError(
+                "dt must be finite and positive; process_noise finite and non-negative"
+            )
         self.dt = float(dt)
         self.transition = np.array(
             [[1, 0, dt, 0], [0, 1, 0, dt], [0, 0, 1, 0], [0, 0, 0, 1]],
