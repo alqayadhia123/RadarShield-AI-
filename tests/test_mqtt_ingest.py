@@ -81,6 +81,18 @@ def test_subscriber_requires_valid_configuration():
             topic_filter="factory/commands/#",
             on_reading=callback,
         )
+    with pytest.raises(ValueError):
+        MqttTelemetrySubscriber(
+            broker_host="localhost",
+            topic_filter="radarshield/telemetry/+/commands",
+            on_reading=callback,
+        )
+    with pytest.raises(ValueError):
+        MqttTelemetrySubscriber(
+            broker_host="localhost",
+            topic_filter="radarshield/telemetry/#",
+            on_reading=callback,
+        )
 
 
 def test_subscriber_defaults_to_telemetry_only_topic_and_tls_context():
