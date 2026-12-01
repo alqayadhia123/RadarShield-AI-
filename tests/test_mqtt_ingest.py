@@ -103,7 +103,6 @@ def test_subscriber_defaults_to_telemetry_only_topic_and_tls_context():
     assert subscriber.tls_context.check_hostname is True
 
 
-
 def test_message_handler_delivers_valid_reading():
     received = []
     errors = []
