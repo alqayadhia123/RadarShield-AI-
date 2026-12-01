@@ -11,7 +11,7 @@ import re
 import ssl
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Callable
+from collections.abc import Callable
 
 _ALLOWED_UNITS = {
     "temperature": {"C", "°C"},
