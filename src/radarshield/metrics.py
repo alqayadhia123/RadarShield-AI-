@@ -1,4 +1,5 @@
 """Task metrics for synthetic civil/industrial research benchmarks."""
+
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
