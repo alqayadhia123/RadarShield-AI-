@@ -1,4 +1,5 @@
 """Optional anomaly-model adapters with a small stable contract."""
+
 from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
@@ -29,10 +30,8 @@ class PyODAdapter:
         self._fitted = False
 
     @classmethod
-    def from_iforest(
-        cls, *, contamination: float = 0.05, random_state: int = 7
-    ) -> PyODAdapter:
-        """Create PyOD IForest, requiring the optional ml extra."""
+    def from_iforest(cls, *, contamination: float = 0.05, random_state: int = 7) -> PyODAdapter:
+        """Create PyOD IForest, requiring the optional pyod extra."""
         try:
             from pyod.models.iforest import IForest
         except ImportError as exc:
