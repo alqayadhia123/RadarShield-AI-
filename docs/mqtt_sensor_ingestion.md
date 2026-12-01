@@ -72,3 +72,11 @@ The default subscription filter is `radarshield/telemetry/+/readings`. Use a ded
 ## Validation status
 
 Parser and configuration tests use synthetic MQTT payloads. CI does not connect to a physical ESP32 or a live broker. Hardware commissioning must be performed separately by an authorized operator in an isolated test environment.
+
+## ESP32 / ESP32-S3 firmware example (DHT22)
+
+A reference Arduino sketch is provided at `firmware/esp32_dht22_mqtt/esp32_dht22_mqtt.ino`. It publishes temperature and humidity readings every 10 seconds over MQTT/TLS and never subscribes to command topics.
+
+Required Arduino libraries: PubSubClient, Adafruit DHT sensor library, and Adafruit Unified Sensor. Copy `secrets.example.h` to `secrets.h`, replace every placeholder locally, and ensure `secrets.h` is ignored by Git before compiling. Install the broker CA certificate and use a unique device account restricted by broker ACLs to publish only to `radarshield/telemetry/esp32-lab-01/readings` (or the configured sensor ID). Configure the broker to require TLS and authentication.
+
+The example uses NTP to create timezone-aware UTC timestamps. It skips publishing when time synchronization or sensor readings are unavailable. It is a reference sketch, not evidence of a physical-device test; pin assignments, sensor wiring, broker certificate, and credentials must be confirmed in the lab.
