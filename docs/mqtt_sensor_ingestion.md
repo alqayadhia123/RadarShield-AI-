@@ -71,7 +71,7 @@ The default subscription filter is `radarshield/telemetry/+/readings`. Use a ded
 
 ## Validation status
 
-Parser and configuration tests use synthetic MQTT payloads. CI does not connect to a physical ESP32 or a live broker. Hardware commissioning must be performed separately by an authorized operator in an isolated test environment.
+Unit tests use synthetic MQTT payloads. The dedicated `mqtt-firmware-integration` workflow is configured to start an isolated Mosquitto broker with a short-lived test CA, verify certificate-validated TLS ingestion end to end, and compile the reference sketch for both ESP32 and ESP32-S3 using a pinned Arduino-ESP32 platform. These CI checks validate software integration and firmware compilation only; they do not prove connectivity to a production broker, correctness of deployment credentials, sensor wiring, RF conditions, or operation on physical hardware. Hardware commissioning must be performed separately by an authorized operator in an isolated test environment.
 
 ## ESP32 / ESP32-S3 firmware example (DHT22)
 
@@ -79,4 +79,4 @@ A reference Arduino sketch is provided at `firmware/esp32_dht22_mqtt/esp32_dht22
 
 Required Arduino libraries: PubSubClient, Adafruit DHT sensor library, and Adafruit Unified Sensor. Copy `secrets.example.h` to `secrets.h`, replace every placeholder locally, and ensure `secrets.h` is ignored by Git before compiling. Install the broker CA certificate and use a unique device account restricted by broker ACLs to publish only to `radarshield/telemetry/esp32-lab-01/readings` (or the configured sensor ID). Configure the broker to require TLS and authentication.
 
-The example uses NTP to create timezone-aware UTC timestamps. It skips publishing when time synchronization or sensor readings are unavailable. It is a reference sketch, not evidence of a physical-device test; pin assignments, sensor wiring, broker certificate, and credentials must be confirmed in the lab.
+The example starts SNTP before attempting TLS and defers the broker connection until the UTC clock is synchronized, because certificate validity checks depend on a correct clock. WiFi and MQTT connection attempts are bounded and retried from the main loop, with a finite MQTT socket timeout; publish results and payload truncation are checked. The Python subscriber uses Paho's asynchronous initial connection and retry-enabled network loop so a broker outage during startup does not prevent later reconnection. PubSubClient supports QoS 0 publishing only, so this firmware does not provide QoS 1 delivery guarantees. The Python subscriber requests QoS 1, but the effective delivery QoS is limited by the publisher's QoS. The sketch skips publishing when time synchronization or sensor readings are unavailable. It is a reference sketch, not evidence of a physical-device test; pin assignments, sensor wiring, broker certificate, and credentials must be confirmed in the lab.
