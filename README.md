@@ -8,7 +8,7 @@ RadarShield-AI is an educational research codebase. Signal-processing and algori
 
 - Deterministic generic signal generation and DSP (FFT, spectrogram).
 - Synthetic feature generation and Isolation Forest baseline.
-- Abstract 2D constant-velocity Kalman filtering and synthetic measurement-dropout evaluation.
+- Abstract 2D constant-velocity Kalman filtering and a Bernoulli/burst dropout stress matrix with position/velocity RMSE and processing-time metrics.
 - TLS-enabled, telemetry-only MQTT ingestion for authorized civil/industrial sensors.
 - Standardized detection, regression, and availability metrics.
 - JSON experiment manifests with Git revision, environment, seed, dimensions, metrics, and configuration digest.
@@ -43,6 +43,7 @@ ruff check .
 ruff format --check .
 python examples/run_demo.py
 python examples/run_research_benchmark.py
+python examples/run_resilience_benchmark.py
 ```
 
 The research benchmark writes a provenance JSON file under
