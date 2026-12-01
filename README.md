@@ -73,6 +73,10 @@ Install only the integration you need:
 | `.[visualization]` | Matplotlib, Plotly | Optional plotting dependencies; no dashboard shipped |
 | `.[mqtt]` | Paho MQTT | Implemented telemetry-only MQTT subscriber |
 
+The PyOD adapter imports its estimator lazily and requires the `pyod` extra at runtime.
+Core CI validates the adapter contract with a lightweight test double; installing PyOD is
+not required for the base test matrix.
+
 Optional libraries are not downloaded dynamically, and no model-hub code execution is
 performed. The dependency extras are intentionally separate to avoid installing large
 ML frameworks when they are not needed. Do not treat an installed dependency as a
