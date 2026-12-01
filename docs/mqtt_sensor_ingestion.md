@@ -71,7 +71,7 @@ The default subscription filter is `radarshield/telemetry/+/readings`. Use a ded
 
 ## Validation status
 
-Parser and configuration tests use synthetic MQTT payloads. CI does not connect to a physical ESP32 or a live broker. Hardware commissioning must be performed separately by an authorized operator in an isolated test environment.
+Unit tests use synthetic MQTT payloads. The dedicated `mqtt-firmware-integration` workflow is configured to start an isolated Mosquitto broker with a short-lived test CA, verify certificate-validated TLS ingestion end to end, and compile the reference sketch for both ESP32 and ESP32-S3 using a pinned Arduino-ESP32 platform. These CI checks validate software integration and firmware compilation only; they do not prove connectivity to a production broker, correctness of deployment credentials, sensor wiring, RF conditions, or operation on physical hardware. Hardware commissioning must be performed separately by an authorized operator in an isolated test environment.
 
 ## ESP32 / ESP32-S3 firmware example (DHT22)
 
