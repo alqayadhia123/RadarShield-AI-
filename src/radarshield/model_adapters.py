@@ -37,7 +37,7 @@ class PyODAdapter:
             from pyod.models.iforest import IForest
         except ImportError as exc:
             raise RuntimeError(
-                'Install optional support with: pip install "radarshield-ai[ml]"'
+                'Install optional support with: pip install "radarshield-ai[pyod]"'
             ) from exc
         return cls(IForest(contamination=contamination, random_state=random_state))
 
