@@ -53,7 +53,7 @@ def test_sklearn_adapter_rejects_invalid_estimator_outputs() -> None:
             return np.zeros(values.shape[0], dtype=np.float64)
 
     adapter = SklearnOutlierAdapter(InvalidEstimator()).fit(np.ones((12, 2)))
-    with pytest.raises(ValueError, match="-1/+1"):
+    with pytest.raises(ValueError, match=r"-1/\\+1"):
         adapter.predict(np.ones((3, 2)))
 
 
@@ -74,5 +74,12 @@ def test_sklearn_adapter_rejects_invalid_scores() -> None:
 
 
 def test_sklearn_adapter_rejects_estimator_without_required_method() -> None:
+    class MissingDecisionFunction:
+        def fit(self, values):
+            return self
+
+        def predict(self, values):
+            return np.ones(values.shape[0], dtype=np.int64)
+
     with pytest.raises(TypeError, match="decision_function"):
-        SklearnOutlierAdapter(object())
+        SklearnOutlierAdapter(MissingDecisionFunction())
