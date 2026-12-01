@@ -12,6 +12,7 @@ RadarShield-AI is an educational research codebase. Signal-processing and algori
 - TLS-enabled, telemetry-only MQTT ingestion for authorized civil/industrial sensors.
 - Standardized detection, regression, and availability metrics.
 - JSON experiment manifests with Git revision, environment, seed, dimensions, metrics, and configuration digest.
+- Composite synthetic benchmark combining anomaly evaluation and resilience stress cases.
 - Stable anomaly-model adapter contract with optional PyOD integration.
 - Reproducible tests and CI quality checks.
 
@@ -26,8 +27,9 @@ Use only devices and data you are authorized to access, in an isolated civil/ind
 See [Research Platform Architecture](docs/research_platform_architecture.md).
 
 Core modules include `synthetic_data.py`, `signal_processing.py`, `anomaly.py`,
-`tracking.py`, `resilience.py`, and `mqtt_ingest.py`. Evaluation and provenance
-are implemented in `metrics.py`, `experiments.py`, and `model_adapters.py`.
+`tracking.py`, `resilience.py`, `mqtt_ingest.py`, and `benchmark_suite.py`.
+Evaluation and provenance are implemented in `metrics.py`, `experiments.py`,
+and `model_adapters.py`.
 
 ## Quick start
 
@@ -44,11 +46,13 @@ ruff format --check .
 python examples/run_demo.py
 python examples/run_research_benchmark.py
 python examples/run_resilience_benchmark.py
+python examples/run_composite_benchmark.py
 ```
 
-The research benchmark writes a provenance JSON file under
-`artifacts/experiments/`. It uses deterministic synthetic data and a held-out split;
-its scores are not evidence of field performance.
+The benchmark examples write provenance JSON files under `artifacts/experiments/`.
+They use deterministic synthetic data and abstract models; scores are not evidence of
+field performance. See [Composite Synthetic Benchmark](docs/composite_synthetic_benchmark.md)
+for the combined API, configuration, outputs, and validation boundaries.
 
 ## ESP32 / ESP32-S3 via MQTT
 
