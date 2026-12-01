@@ -1,8 +1,10 @@
 # Composite Synthetic Benchmark Suite
 
-The composite benchmark runs the existing synthetic anomaly baseline and abstract
-2D resilience stress matrix through one entry point. It does not introduce a new
-sensor model, operational tracking capability, or live MQTT dependency.
+The composite benchmark compares the existing Isolation Forest anomaly baseline with
+a scikit-learn Local Outlier Factor adapter, then runs the abstract 2D resilience stress
+matrix. Both anomaly models receive the exact same deterministic stratified training
+and test rows. It does not introduce a new sensor model, operational tracking capability,
+or live MQTT dependency.
 
 ## Run
 
@@ -35,7 +37,10 @@ path = save_suite_manifest(
 ```
 
 The suite returns a `SuiteSummary` and an `ExperimentManifest`. The summary
-contains anomaly metrics and one record per dropout-rate/pattern combination.
+contains baseline `anomaly_metrics`, an `anomaly_comparison` mapping with metrics for
+both estimators, and one record per dropout-rate/pattern combination. The baseline
+metrics field remains available for compatibility. The manifest records estimator
+identities, LOF settings, and the shared-split comparison protocol.
 Processing-time fields are diagnostic and naturally vary between executions;
 deterministic comparisons should focus on configuration, counts, and error metrics.
 
