@@ -67,14 +67,13 @@ def test_rejects_oversized_payload():
 def test_subscriber_requires_valid_configuration():
     def callback(_reading):
         return None
+
     with pytest.raises(ValueError):
         MqttTelemetrySubscriber(broker_host="", on_reading=callback)
     with pytest.raises(ValueError):
         MqttTelemetrySubscriber(broker_host="localhost", port=0, on_reading=callback)
     with pytest.raises(ValueError):
-        MqttTelemetrySubscriber(
-            broker_host="localhost", username="reader", on_reading=callback
-        )
+        MqttTelemetrySubscriber(broker_host="localhost", username="reader", on_reading=callback)
     with pytest.raises(ValueError):
         MqttTelemetrySubscriber(
             broker_host="localhost",
