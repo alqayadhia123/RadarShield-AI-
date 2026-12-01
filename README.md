@@ -12,7 +12,7 @@ RadarShield-AI is an educational research codebase. Signal-processing and algori
 - TLS-enabled, telemetry-only MQTT ingestion for authorized civil/industrial sensors.
 - Standardized detection, regression, and availability metrics.
 - JSON experiment manifests with Git revision, environment, seed, dimensions, metrics, and configuration digest.
-- Composite synthetic benchmark combining anomaly evaluation and resilience stress cases.
+- Composite synthetic benchmark comparing the Isolation Forest project baseline with a scikit-learn Local Outlier Factor adapter on the same deterministic stratified split, alongside resilience stress cases.
 - Stable anomaly-model adapter contract with optional PyOD integration.
 - Reproducible tests and CI quality checks.
 
@@ -80,8 +80,9 @@ Install only the integration you need:
 | `.[mqtt]` | Paho MQTT | Implemented telemetry-only MQTT subscriber |
 
 The PyOD adapter imports its estimator lazily and requires the `pyod` extra at runtime.
-Core CI validates the adapter contract with a lightweight test double; installing PyOD is
-not required for the base test matrix.
+The scikit-learn outlier adapter uses the existing core scikit-learn dependency and does
+not download models or add a new dependency. The composite benchmark compares it with
+the project baseline using identical deterministic train/test rows.
 
 Optional libraries are not downloaded dynamically, and no model-hub code execution is
 performed. The dependency extras are intentionally separate to avoid installing large
