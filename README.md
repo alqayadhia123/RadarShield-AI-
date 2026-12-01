@@ -61,16 +61,22 @@ See [MQTT Sensor Ingestion](docs/mqtt_sensor_ingestion.md) for the JSON contract
 supported measurements, TLS defaults, broker ACL recommendations, and a read-only
 subscriber example. Core installation remains independent of Paho MQTT.
 
-## Optional research integrations
+## Optional libraries
 
-- **PyOD / PyTorch:** optional anomaly-detection research dependencies (`.[ml]`).
-  `PyODAdapter` provides a lazy adapter for PyOD estimators.
-- **Stone Soup:** optional abstract-state estimation research (`.[tracking]`).
-- **Matplotlib / Plotly:** optional visualization (`.[visualization]`).
+Install only the integration you need:
+
+| Extra | Libraries | Current capability |
+|---|---|---|
+| `.[pyod]` | PyOD | Implemented lazy `PyODAdapter` |
+| `.[torch]` | PyTorch | Optional dependency only; no built-in adapter yet |
+| `.[tracking]` | Stone Soup | Optional dependency only; existing tracker remains the native implementation |
+| `.[visualization]` | Matplotlib, Plotly | Optional plotting dependencies; no dashboard shipped |
+| `.[mqtt]` | Paho MQTT | Implemented telemetry-only MQTT subscriber |
 
 Optional libraries are not downloaded dynamically, and no model-hub code execution is
-performed. Validate each integration against the same benchmark split before drawing
-comparative conclusions.
+performed. The dependency extras are intentionally separate to avoid installing large
+ML frameworks when they are not needed. Do not treat an installed dependency as a
+completed integration: each adapter must pass its own contract tests and benchmark.
 
 ## Reproducibility
 
