@@ -48,6 +48,7 @@ sensor_reading_t sensor_simulator_next(sensor_simulator_t *simulator)
     reading.sequence = simulator->next_sequence++;
     reading.temperature_c = 22.0 + (centered_unit_value(simulator) * 8.0);
     reading.humidity_pct = 50.0 + (centered_unit_value(simulator) * 40.0);
+    reading.valid = true;
     reading.valid = sensor_reading_is_valid(&reading);
     return reading;
 }
