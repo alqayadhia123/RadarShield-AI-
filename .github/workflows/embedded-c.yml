@@ -1,0 +1,40 @@
+name: embedded-c
+
+on:
+  push:
+    paths:
+      - "embedded/c-simulator/**"
+      - ".github/workflows/embedded-c.yml"
+  pull_request:
+    paths:
+      - "embedded/c-simulator/**"
+      - ".github/workflows/embedded-c.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  c11-simulator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile C unit tests with strict warnings
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -O2 \
+            embedded/c-simulator/sensor_model.c \
+            embedded/c-simulator/test_sensor_model.c \
+            -lm -o /tmp/radarshield-c-tests
+      - name: Run C unit tests
+        run: /tmp/radarshield-c-tests
+      - name: Compile simulator
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -O2 \
+            embedded/c-simulator/sensor_model.c \
+            embedded/c-simulator/sensor_simulator.c \
+            -lm -o /tmp/radarshield-c-simulator
+      - name: Verify deterministic CSV output
+        run: |
+          /tmp/radarshield-c-simulator > /tmp/readings-a.csv
+          /tmp/radarshield-c-simulator > /tmp/readings-b.csv
+          cmp /tmp/readings-a.csv /tmp/readings-b.csv
+          test "$(wc -l < /tmp/readings-a.csv)" -eq 13
